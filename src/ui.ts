@@ -17,6 +17,7 @@ export const ACTION_LABELS: Record<ActionKind, string> = {
   jump: 'wskocz na bloczek',
   turnRight: 'obróć w prawo',
   turnLeft: 'obróć w lewo',
+  turn: 'obróć bez strony',
   conjure: 'wyczaruj bloczek',
   drop: 'upuść bloczek',
 };
@@ -43,6 +44,7 @@ const PALETTE: PaletteEntry[] = [
   { key: 'act:jump', label: ACTION_LABELS.jump, group: 'Ruch', tone: 'act' },
   { key: 'act:turnLeft', label: ACTION_LABELS.turnLeft, group: 'Ruch', tone: 'act' },
   { key: 'act:turnRight', label: ACTION_LABELS.turnRight, group: 'Ruch', tone: 'act' },
+  { key: 'act:turn', label: ACTION_LABELS.turn, group: 'Ruch', tone: 'act' },
   { key: 'act:conjure', label: ACTION_LABELS.conjure, group: 'Bloczki', tone: 'stone' },
   { key: 'act:drop', label: ACTION_LABELS.drop, group: 'Bloczki', tone: 'stone' },
   { key: 'repeat', label: 'powtórz N razy', group: 'Sterowanie', tone: 'ctrl' },

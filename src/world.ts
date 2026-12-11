@@ -8,7 +8,7 @@ export const STEP_MS = 700;
 
 export type Facing = 1 | -1;
 export type Sensor = 'wall' | 'hole' | 'holding' | 'free';
-export type ActionKind = 'forward' | 'jump' | 'turnRight' | 'turnLeft' | 'conjure' | 'drop';
+export type ActionKind = 'forward' | 'jump' | 'turnRight' | 'turnLeft' | 'turn' | 'conjure' | 'drop';
 export type Outcome = { ok: true } | { ok: false; reason: string };
 
 export interface Pose {
@@ -100,6 +100,10 @@ export class World {
         return ok();
       case 'turnLeft':
         this.facing = -1;
+        return ok();
+      case 'turn':
+        // turns around, without choosing a side
+        this.facing = this.facing === 1 ? -1 : 1;
         return ok();
       case 'conjure':
         if (this.held) return fail('Już coś trzymam');

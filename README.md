@@ -10,7 +10,7 @@ one action at a time.
 - Drag a block from the palette into the program, or click it to add it to the end. Drag a block onto the palette to
   delete it. Blocks can go inside `powtórz`, `powtarzaj dopóki` and `jeśli`.
 - Actions: `idź naprzód`, `wskocz na bloczek` (only onto a block exactly one higher), `obróć w prawo` and
-  `obróć w lewo`, `wyczaruj bloczek` (puts one block in the robot's hands), and `upuść bloczek` (places the held block
+  `obróć w lewo`, `obróć bez strony` (turns around), `wyczaruj bloczek` (puts one block in the robot's hands), and `upuść bloczek` (places the held block
   on the column in front).
 - Control: `powtórz N razy`, `powtarzaj dopóki…` and `jeśli…`, with a sensor (wall in front, hole in front, holding a
   block, or holding nothing) or `zmienna > 0`.

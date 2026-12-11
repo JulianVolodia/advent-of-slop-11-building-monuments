@@ -68,6 +68,14 @@ test('turning sets the facing direction', () => {
   assert.equal(w.facing, 1);
 });
 
+test('turn without a side flips the facing either way', () => {
+  const w = world([0], 0, 1);
+  w.act('turn');
+  assert.equal(w.facing, -1);
+  w.act('turn');
+  assert.equal(w.facing, 1);
+});
+
 test('the world edge stops walking and jumping', () => {
   const w = world([0], 0, -1);
   assert.equal(w.act('forward').ok, false);
