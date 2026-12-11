@@ -163,11 +163,53 @@ button.danger {
   padding: 4px;
   border: 2px dashed transparent;
   border-radius: 12px;
+  transition: min-height 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* While a block is dragged, every list shows its drop zone, larger than usual. */
+.editor.is-dragging .stack {
+  min-height: 72px;
+  border-color: rgba(181, 112, 58, 0.5);
+  background: rgba(181, 112, 58, 0.06);
+}
+
+.editor.is-dragging .stack.inner {
+  min-height: 64px;
+}
+
+/* The list under the pointer is highlighted strongly. */
 .stack.over {
   border-color: var(--accent);
-  background: rgba(181, 112, 58, 0.08);
+  background: rgba(181, 112, 58, 0.2);
+  box-shadow: inset 0 0 0 2px rgba(181, 112, 58, 0.35);
+}
+
+.drop-line {
+  height: 6px;
+  margin: 4px 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--accent), #ffd166);
+  box-shadow: 0 0 12px rgba(181, 112, 58, 0.7);
+  animation: glow 0.8s ease-in-out infinite alternate;
+  transform-origin: left center;
+}
+
+@keyframes glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes running {
+  from {
+    outline-color: #ffd166;
+  }
+  to {
+    outline-color: #ff9f1c;
+  }
 }
 
 .stack.inner {
@@ -214,10 +256,13 @@ button.danger {
 .blk.running {
   outline: 3px solid #ffd166;
   outline-offset: 2px;
+  animation: running 0.7s ease-in-out infinite alternate;
 }
 
 .blk.dragging {
-  opacity: 0.35;
+  opacity: 0.3;
+  transform: scale(0.97);
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
 .blk .head {
@@ -334,14 +379,21 @@ button.danger {
 /* a block that is being dragged with the pointer */
 .drag-ghost {
   position: fixed;
-  transform: translate(-50%, -50%);
+  left: 0;
+  top: 0;
   pointer-events: none;
   z-index: 50;
   color: #fff;
-  background: var(--ink);
   border-radius: 10px;
   padding: 6px 10px;
   font-weight: 600;
-  opacity: 0.92;
+  opacity: 0.95;
   white-space: nowrap;
+  box-shadow: 0 12px 24px rgba(58, 47, 34, 0.35);
+  will-change: transform;
+}
+
+/* a palette item being dragged: a dark label, unlike a copy of a block, which keeps its colour */
+.drag-ghost.label {
+  background: var(--ink);
 }

@@ -1,5 +1,5 @@
 import './style.css';
-import { ACTION_LABELS, isValidName, renderEditor, renderPalette, renderTabs, setRunning, type Hooks } from './ui.ts';
+import { ACTION_LABELS, animateBlocks, isValidName, renderEditor, renderPalette, renderTabs, setRunning, snapshotBlocks, type Hooks } from './ui.ts';
 import { CANVAS_H, CANVAS_W, CELL, draw, type Scene } from './render.ts';
 import { RunError, cloneProgram, emptyProgram, execute, type Program, type Step } from './program.ts';
 import { COLS, STEP_MS, World, startState, type Pose, type WorldState } from './world.ts';
@@ -73,8 +73,11 @@ let generator: Generator<Step, void, void> | null = null;
 let timer: number | null = null;
 let vars = new Map<string, number>();
 let stepCount = 0;
-let tween: { from: Pose; to: Pose; t0: number } | null = null;
+// arc: how high the robot hops during this step (a jump) or bobs (a walk), in block heights.
+let tween: { from: Pose; to: Pose; t0: number; arc: number } | null = null;
 let bubble: { text: string; ok: boolean; until: number } | null = null;
+let landing: { col: number; level: number; t0: number } | null = null;
+let heldT0: number | null = null;
 
 function setButtons(): void {
   runButton.textContent = timer !== null ? 'Pauza' : generator !== null ? 'Wznów' : 'Uruchom';
@@ -122,7 +125,15 @@ function runOne(): boolean {
   const step = result.value;
   stepCount += 1;
   const now = performance.now();
-  tween = { from, to: world.pose(), t0: now };
+  const to = world.pose();
+  const ok = step.outcome.ok;
+  const arc = step.act === 'jump' && ok ? 0.7 : step.act === 'forward' && ok && from.y === to.y ? 0.12 : 0;
+  tween = { from, to, t0: now, arc };
+  if (step.act === 'drop' && ok) {
+    const col = to.x + to.facing;
+    landing = { col, level: world.height(col) - 1, t0: now };
+  }
+  if (step.act === 'conjure' && ok) heldT0 = now;
   setRunning(step.blockId);
   const label = ACTION_LABELS[step.act];
   if (step.outcome.ok) {
@@ -155,7 +166,9 @@ const hooks: Hooks = {
   save: () => persist(),
   refresh: () => {
     if (generator !== null) stopRun('Program zmieniony: uruchom go od nowa.');
+    const before = snapshotBlocks(editorEl);
     render();
+    animateBlocks(editorEl, before);
     persist();
   },
 };
@@ -307,13 +320,37 @@ function frame(now: number): void {
     const t = Math.min(1, (now - tween.t0) / STEP_MS);
     pose = {
       x: lerp(tween.from.x, tween.to.x, t),
-      y: lerp(tween.from.y, tween.to.y, t),
+      y: lerp(tween.from.y, tween.to.y, t) + tween.arc * Math.sin(Math.PI * t),
       facing: tween.to.facing,
       held: tween.to.held,
     };
     if (t >= 1) tween = null;
   }
   if (bubble !== null && now > bubble.until) bubble = null;
+
+  let landingScene: Scene['landing'] = null;
+  if (landing !== null) {
+    const t = (now - landing.t0) / 450;
+    if (t >= 1) {
+      landing = null;
+    } else {
+      // falls from above, squashes on arrival, then springs back
+      const fall = Math.min(1, t / 0.6);
+      const dy = -CELL * 1.6 * (1 - fall) * (1 - fall);
+      const squash = t < 0.6 ? 1 : 1 - 0.15 * Math.sin((Math.PI * (t - 0.6)) / 0.4);
+      landingScene = { col: landing.col, level: landing.level, dy, squash };
+    }
+  }
+
+  let heldScale = 1;
+  if (heldT0 !== null) {
+    const t = Math.min(1, (now - heldT0) / 350);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    heldScale = 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2; // a small overshoot
+    if (t >= 1) heldT0 = null;
+  }
+
   let drag: Scene['drag'] = null;
   if (worldDrag !== null && worldDrag.moved) {
     drag = { x: worldDrag.x, y: worldDrag.y, target: columnAt(worldDrag.x) };
@@ -323,6 +360,8 @@ function frame(now: number): void {
     pose,
     bubble: bubble ? { text: bubble.text, ok: bubble.ok } : null,
     drag,
+    landing: landingScene,
+    heldScale,
   });
   requestAnimationFrame(frame);
 }

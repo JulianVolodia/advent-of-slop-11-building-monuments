@@ -17,20 +17,40 @@ export interface Scene {
   bubble: { text: string; ok: boolean } | null;
   // A block being dragged: where the pointer is, and the column it would land on.
   drag: { x: number; y: number; target: number | null } | null;
+  // A block that was just dropped: it falls into place, squashes a little, and settles.
+  landing: { col: number; level: number; dy: number; squash: number } | null;
+  // The size of the block the robot holds (grows in when it is conjured).
+  heldScale: number;
 }
 
 export function draw(ctx: CanvasRenderingContext2D, scene: Scene): void {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   drawSky(ctx);
+  const landing = scene.landing;
   for (let x = 0; x < COLS; x++) {
     const h = scene.heights[x] ?? 0;
     for (let level = 0; level < h; level++) {
+      if (landing && landing.col === x && landing.level === level) continue;
       drawBlock(ctx, x * CELL + 4, CANVAS_H - (level + 1) * CELL + 4, CELL - 8);
     }
   }
-  drawRobot(ctx, scene.pose);
+  if (landing) drawLanding(ctx, landing);
+  drawRobot(ctx, scene.pose, scene.heldScale);
   if (scene.bubble) drawBubble(ctx, scene.pose, scene.bubble);
   if (scene.drag) drawDrag(ctx, scene, scene.drag);
+}
+
+function drawLanding(ctx: CanvasRenderingContext2D, landing: { col: number; level: number; dy: number; squash: number }): void {
+  const s = CELL - 8;
+  const x = landing.col * CELL + 4;
+  const bottom = CANVAS_H - (landing.level + 1) * CELL + 4 + s;
+  ctx.save();
+  // squash around the bottom edge
+  ctx.translate(0, bottom + landing.dy);
+  ctx.scale(1 + (1 - landing.squash) * 0.25, landing.squash);
+  ctx.translate(0, -bottom);
+  drawBlock(ctx, x - ((1 + (1 - landing.squash) * 0.25) - 1) * s / 2, bottom - s, s);
+  ctx.restore();
 }
 
 function drawDrag(ctx: CanvasRenderingContext2D, scene: Scene, drag: { x: number; y: number; target: number | null }): void {
@@ -96,7 +116,7 @@ function drawBlock(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.restore();
 }
 
-function drawRobot(ctx: CanvasRenderingContext2D, pose: Pose): void {
+function drawRobot(ctx: CanvasRenderingContext2D, pose: Pose, heldScale: number): void {
   const s = CELL - 12;
   const x = pose.x * CELL + 6;
   const y = CANVAS_H - (pose.y + 1) * CELL + 6;
@@ -124,9 +144,10 @@ function drawRobot(ctx: CanvasRenderingContext2D, pose: Pose): void {
   ctx.arc(eyeX + pose.facing * 2, y + s * 0.38, 3, 0, Math.PI * 2);
   ctx.fill();
 
-  if (pose.held) {
-    // the block the robot holds, above its head
-    drawBlock(ctx, x + s / 2 - 12, y - 22, 24);
+  if (pose.held && heldScale > 0) {
+    // the block the robot holds, above its head, grows in when it is conjured
+    const size = 24 * heldScale;
+    drawBlock(ctx, x + s / 2 - size / 2, y - 22 + (24 - size) / 2, size);
   }
 }
 

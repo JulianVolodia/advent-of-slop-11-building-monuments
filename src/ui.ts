@@ -313,7 +313,10 @@ export function renderPalette(root: HTMLElement, program: Program, hooks: Hooks)
       }, entry.label);
       if (!disabled) {
         item.addEventListener('pointerdown', (e) =>
-          startDrag({ kind: 'palette', key: entry.key }, e, program, hooks, () => appendToRoot(entry.key, program, hooks)),
+          startDrag({ kind: 'palette', key: entry.key }, e, program, hooks, () => {
+            pulse(item);
+            appendToRoot(entry.key, program, hooks);
+          }),
         );
       }
       return item;
@@ -333,6 +336,12 @@ interface Drag {
   y0: number;
   moved: boolean;
   ghost: HTMLElement | null;
+  // The ghost eases towards the pointer, so it lags behind and tilts a little when it moves.
+  gx: number;
+  gy: number;
+  px: number;
+  py: number;
+  frame: number | null;
   program: Program;
   hooks: Hooks;
   // What a click on a palette item does: appends it to the current list.
@@ -341,6 +350,50 @@ interface Drag {
 
 let drag: Drag | null = null;
 let overEl: HTMLElement | null = null;
+// The line that shows where the dragged block will land.
+const indicator = h('div', { class: 'drop-line' });
+
+// Remembers where every block is, so that after a change they can glide from there to their new place.
+export function snapshotBlocks(root: HTMLElement): Map<string, DOMRect> {
+  const map = new Map<string, DOMRect>();
+  root.querySelectorAll<HTMLElement>('.blk').forEach((el) => {
+    if (el.dataset.id) map.set(el.dataset.id, el.getBoundingClientRect());
+  });
+  return map;
+}
+
+// Blocks that moved glide from their old place; new blocks pop in with a small overshoot.
+export function animateBlocks(root: HTMLElement, before: Map<string, DOMRect>): void {
+  root.querySelectorAll<HTMLElement>('.blk').forEach((el) => {
+    const was = before.get(el.dataset.id ?? '');
+    if (was === undefined) {
+      el.animate(
+        [
+          { transform: 'scale(0.5)', opacity: 0 },
+          { transform: 'scale(1)', opacity: 1 },
+        ],
+        { duration: 360, easing: 'cubic-bezier(.3,1.5,.5,1)' },
+      );
+      return;
+    }
+    const now = el.getBoundingClientRect();
+    const dx = was.left - now.left;
+    const dy = was.top - now.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.animate(
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+      { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    );
+  });
+}
+
+// A short squeeze of a palette item, so a click visibly does something.
+export function pulse(el: HTMLElement): void {
+  el.animate(
+    [{ transform: 'scale(0.9)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
+    { duration: 300, easing: 'ease-out' },
+  );
+}
 
 function startDrag(
   source: Source,
@@ -351,18 +404,71 @@ function startDrag(
 ): void {
   if (e.button !== 0) return;
   e.preventDefault();
-  drag = { source, x0: e.clientX, y0: e.clientY, moved: false, ghost: null, program, hooks, onClick };
+  drag = {
+    source,
+    x0: e.clientX,
+    y0: e.clientY,
+    moved: false,
+    ghost: null,
+    gx: e.clientX,
+    gy: e.clientY,
+    px: e.clientX,
+    py: e.clientY,
+    frame: null,
+    program,
+    hooks,
+    onClick,
+  };
+}
+
+// The ghost is a copy of the block itself, or a label for a palette item.
+function makeGhost(d: Drag): HTMLElement {
+  if (d.source.kind === 'block') {
+    const el = document.querySelector<HTMLElement>(`.blk[data-id="${d.source.id}"]`);
+    if (el !== null) {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.classList.remove('dragging', 'running');
+      copy.classList.add('drag-ghost');
+      copy.style.width = `${el.offsetWidth}px`;
+      return copy;
+    }
+  }
+  const key = d.source.kind === 'palette' ? d.source.key : '';
+  return h('div', { class: 'drag-ghost label' }, PALETTE.find((p) => p.key === key)?.label ?? '');
+}
+
+function follow(): void {
+  const d = drag;
+  if (d === null || d.ghost === null) return;
+  d.gx += (d.px - d.gx) * 0.28;
+  d.gy += (d.py - d.gy) * 0.28;
+  const tilt = Math.max(-9, Math.min(9, (d.px - d.gx) * 0.3));
+  d.ghost.style.transform = `translate(${d.gx}px, ${d.gy}px) translate(-30%, -50%) rotate(${tilt}deg)`;
+  d.frame = requestAnimationFrame(follow);
 }
 
 type Target =
   | { kind: 'palette' }
   | { kind: 'list'; listId: string; el: HTMLElement; index: number };
 
+// The list that is under the pointer, or the nearest one within a generous margin, so that dropping
+// a little outside a list still lands in it. The innermost list wins where lists are nested.
+const DROP_MARGIN = 22;
+function zoneAt(x: number, y: number): HTMLElement | null {
+  let found: HTMLElement | null = null;
+  document.querySelectorAll<HTMLElement>('#editor [data-list]').forEach((zone) => {
+    const r = zone.getBoundingClientRect();
+    if (x >= r.left - DROP_MARGIN && x <= r.right + DROP_MARGIN && y >= r.top - DROP_MARGIN && y <= r.bottom + DROP_MARGIN) {
+      found = zone;
+    }
+  });
+  return found;
+}
+
 function targetAt(x: number, y: number, draggedId?: string): Target | null {
   const el = document.elementFromPoint(x, y);
-  if (!(el instanceof HTMLElement)) return null;
-  if (el.closest('#palette')) return { kind: 'palette' };
-  const list = el.closest<HTMLElement>('[data-list]');
+  if (el instanceof HTMLElement && el.closest('#palette')) return { kind: 'palette' };
+  const list = (el instanceof HTMLElement ? el.closest<HTMLElement>('[data-list]') : null) ?? zoneAt(x, y);
   if (!list) return null;
   const children = [...list.children].filter(
     (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains('blk') && c.dataset.id !== draggedId,
@@ -375,12 +481,28 @@ function targetAt(x: number, y: number, draggedId?: string): Target | null {
   return { kind: 'list', listId: list.dataset.list ?? '', el: list, index };
 }
 
-function highlight(target: Target | null): void {
+// Shows the drop line at the index the block would land on, and highlights that list.
+function highlight(target: Target | null, draggedId?: string): void {
   if (overEl) overEl.classList.remove('over');
   overEl = null;
-  if (target?.kind === 'list') {
-    overEl = target.el;
-    overEl.classList.add('over');
+  if (target?.kind !== 'list') {
+    indicator.remove();
+    return;
+  }
+  overEl = target.el;
+  overEl.classList.add('over');
+  const children = [...target.el.children].filter(
+    (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains('blk') && c.dataset.id !== draggedId,
+  );
+  const ref = children[target.index] ?? null;
+  if (!indicator.isConnected) {
+    indicator.animate([{ opacity: 0, transform: 'scaleX(0.3)' }, { opacity: 1, transform: 'scaleX(1)' }], {
+      duration: 180,
+      easing: 'ease-out',
+    });
+  }
+  if (indicator.parentElement !== target.el || indicator.nextElementSibling !== ref) {
+    target.el.insertBefore(indicator, ref);
   }
 }
 
@@ -389,35 +511,40 @@ document.addEventListener('pointermove', (e) => {
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
     drag.moved = true;
-    const source = drag.source;
-    const label = source.kind === 'palette'
-      ? (PALETTE.find((p) => p.key === source.key)?.label ?? '')
-      : 'blok';
-    const ghost = h('div', { class: 'drag-ghost' }, label);
-    document.body.append(ghost);
-    drag.ghost = ghost;
-    if (drag.source.kind === 'block') document.querySelector(`[data-id="${drag.source.id}"]`)?.classList.add('dragging');
+    drag.ghost = makeGhost(drag);
+    document.body.append(drag.ghost);
+    if (drag.source.kind === 'block') {
+      document.querySelector(`.blk[data-id="${drag.source.id}"]`)?.classList.add('dragging');
+    }
+    drag.frame = requestAnimationFrame(follow);
   }
-  if (drag.ghost) {
-    drag.ghost.style.left = `${e.clientX}px`;
-    drag.ghost.style.top = `${e.clientY}px`;
-  }
+  drag.px = e.clientX;
+  drag.py = e.clientY;
+  document.querySelector('#editor')?.classList.add('is-dragging');
   const draggedId = drag.source.kind === 'block' ? drag.source.id : undefined;
-  highlight(targetAt(e.clientX, e.clientY, draggedId));
+  highlight(targetAt(e.clientX, e.clientY, draggedId), draggedId);
 });
 
 document.addEventListener('pointerup', (e) => {
   const d = drag;
   drag = null;
   highlight(null);
+  indicator.remove();
   if (d === null) return;
-  d.ghost?.remove();
-  document.querySelector('.dragging')?.classList.remove('dragging');
+  if (d.frame !== null) cancelAnimationFrame(d.frame);
+  document.querySelector('#editor')?.classList.remove('is-dragging');
   if (!d.moved) {
-    if (d.source.kind === 'palette') d.onClick?.();
+    d.onClick?.();
     return;
   }
+  const ghost = d.ghost;
+  document.querySelector('.dragging')?.classList.remove('dragging');
   finishDrop(d, e.clientX, e.clientY);
+  // the copy fades out where the block now is
+  ghost?.animate([{ opacity: 0.95 }, { opacity: 0, transform: `${ghost.style.transform} scale(0.9)` }], {
+    duration: 180,
+    easing: 'ease-in',
+  }).addEventListener('finish', () => ghost.remove());
 });
 
 function finishDrop(d: Drag, x: number, y: number): void {
