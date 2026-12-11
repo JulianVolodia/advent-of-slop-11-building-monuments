@@ -1,7 +1,7 @@
 import './style.css';
 import { ACTION_LABELS, animateBlocks, isValidName, renderEditor, renderPalette, renderTabs, setRunning, snapshotBlocks, type Hooks } from './ui.ts';
 import { CANVAS_H, CANVAS_W, CELL, draw, type Scene } from './render.ts';
-import { RunError, cloneProgram, emptyProgram, execute, type Program, type Step } from './program.ts';
+import { RunError, cloneProgram, emptyProgram, execute, pyramidProgram, type Program, type Step } from './program.ts';
 import { COLS, STEP_MS, World, startState, type Pose, type WorldState } from './world.ts';
 import { showBuildInfo } from './build-info.ts';
 
@@ -301,10 +301,43 @@ function endWorldDrag(e: PointerEvent, cancelled: boolean): void {
 scene.addEventListener('pointerup', (e) => endWorldDrag(e, false));
 scene.addEventListener('pointercancel', (e) => endWorldDrag(e, true));
 
+// ---- help ----
+
+const helpDialog = byId<HTMLDialogElement>('help');
+
+function openHelp(): void {
+  if (!helpDialog.open) helpDialog.showModal();
+}
+
+byId<HTMLButtonElement>('help-open').addEventListener('click', openHelp);
+byId<HTMLButtonElement>('help-close').addEventListener('click', () => helpDialog.close());
+
+// POMOC: puts the pyramid program into the main tab, with an empty world and the robot on the start.
+byId<HTMLButtonElement>('help-pyramid').addEventListener('click', () => {
+  const hasProgram = program.main.length > 0 || Object.keys(program.functions).length > 0;
+  if (hasProgram && !window.confirm('Zastąpić program piramidą i wyczyścić świat?')) return;
+  stopRun('');
+  world = new World(startState());
+  tween = null;
+  bubble = null;
+  landing = null;
+  heldT0 = null;
+  program = { main: pyramidProgram().main, functions: {} };
+  tab = 'main';
+  helpDialog.close();
+  hooks.refresh();
+  status.textContent = 'Program piramidy gotowy. Naciśnij Uruchom.';
+});
+
 document.addEventListener('keydown', (e) => {
   const target = e.target;
   const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
-  if (e.code === 'Space' && !typing && !(target instanceof HTMLButtonElement)) {
+  if (e.key === '?' && !typing) {
+    e.preventDefault();
+    openHelp();
+    return;
+  }
+  if (e.code === 'Space' && !typing && !(target instanceof HTMLButtonElement) && !helpDialog.open) {
     e.preventDefault();
     play();
   }

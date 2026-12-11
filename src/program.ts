@@ -48,6 +48,24 @@ export function emptyProgram(): Program {
   return { main: [], functions: {} };
 }
 
+// The program for a full pyramid on an empty row, the robot on column 0 facing right.
+// Rising: for column k, drop blocks in front of the robot until that column is one block higher than
+// the robot's column, then jump onto it. Falling: drop the blocks, then walk forward and fall down the step.
+// Result: heights 0,1,2,3,4,5,6,5,4,3,2,1 across the 12 columns.
+export function pyramidProgram(): Program {
+  const act = (kind: ActionKind): Block => ({ id: newId(), type: 'act', act: kind });
+  const fill = (count: number): Block => ({
+    id: newId(),
+    type: 'repeat',
+    count,
+    body: [act('conjure'), act('drop')],
+  });
+  const main: Block[] = [];
+  for (let k = 1; k <= 6; k++) main.push(fill(k), act('jump'));
+  for (let k = 5; k >= 1; k--) main.push(fill(k), act('forward'));
+  return { main, functions: {} };
+}
+
 export function execute(
   program: Program,
   world: World,

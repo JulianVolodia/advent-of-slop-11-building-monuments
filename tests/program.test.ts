@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COLS, World, startState } from '../src/world.ts';
-import { type Block, type Program, RunError, execute, newId, parseValue } from '../src/program.ts';
+import { type Block, type Program, RunError, execute, newId, parseValue, pyramidProgram } from '../src/program.ts';
 
 function act(kind: 'forward' | 'jump' | 'turnLeft' | 'turnRight' | 'conjure' | 'drop'): Block {
   return { id: newId(), type: 'act', act: kind };
@@ -127,6 +127,19 @@ test('a blocked action is reported and the run goes on', () => {
   for (const step of execute(program, w, new Map())) outcomes.push(step.outcome.ok);
   assert.deepEqual(outcomes, [false, true]);
   assert.equal(w.facing, -1);
+});
+
+test('the POMOC pyramid program builds a full pyramid on an empty row', () => {
+  const w = world();
+  const run = runAll(pyramidProgram(), w);
+  assert.deepEqual(w.heights, [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]);
+  assert.equal(w.held, false);
+  assert.equal(run.steps > 0, true);
+  // every action succeeded: none was blocked
+  const w2 = world();
+  for (const step of execute(pyramidProgram(), w2, new Map())) {
+    assert.equal(step.outcome.ok, true, `blocked: ${step.outcome.ok ? '' : step.outcome.reason}`);
+  }
 });
 
 test('parseValue reads numbers and keeps names as text', () => {

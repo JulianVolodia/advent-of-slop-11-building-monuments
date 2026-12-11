@@ -30,6 +30,7 @@
             <button id="step" type="button">Krok</button>
             <button id="reset-robot" type="button">Robot na start</button>
             <button id="clear-world" type="button">Wyczyść świat</button>
+            <button id="help-open" type="button" title="Pomoc (klawisz ?)">?</button>
           </div>
           <p id="status" class="status" role="status"></p>
           <p class="hint">Kliknij kolumnę, żeby dodać bloczek. Przeciągnij bloczek na inną kolumnę, żeby go przenieść. Prawym przyciskiem zabierz jeden. Spacja uruchamia i wstrzymuje.</p>
@@ -47,5 +48,21 @@
         <aside id="palette" class="panel palette" aria-label="Klocki"></aside>
       </div>
     </main>
+
+    <dialog id="help" aria-labelledby="help-title">
+      <h2 id="help-title">Pomoc</h2>
+      <ul>
+        <li>Klocki przeciągasz z palety do programu, klikasz, żeby dodać na koniec.</li>
+        <li>Klocki w programie przeciągasz za cały kafelek, także do środka pętli.</li>
+        <li>Na świecie klikasz kolumnę, żeby dodać bloczek. Przeciągasz bloczek na inną kolumnę. Prawym zabierasz jeden.</li>
+        <li><strong>Uruchom</strong> wykonuje program, <strong>Krok</strong> jedną akcję, spacja uruchamia i wstrzymuje.</li>
+        <li>Klawisz <kbd>?</kbd> otwiera tę pomoc, <kbd>Esc</kbd> ją zamyka.</li>
+      </ul>
+      <p>Nie wiesz, jak zacząć? Kliknij <strong>POMOC</strong>: pojawi się program budujący pełną piramidę. Świat zostanie wyczyszczony, a robot ustawiony na start.</p>
+      <div class="dialog-actions">
+        <button id="help-pyramid" type="button" class="primary">POMOC</button>
+        <button id="help-close" type="button">Zamknij</button>
+      </div>
+    </dialog>
   </body>
 </html>
