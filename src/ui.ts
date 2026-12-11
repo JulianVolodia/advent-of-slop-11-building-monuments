@@ -239,6 +239,7 @@ function blockEl(block: Block, program: Program, hooks: Hooks): HTMLElement {
   el.append(head);
 
   if (block.type === 'repeat' || block.type === 'while' || block.type === 'if') {
+    el.classList.add('has-body');
     const body = h('div', { class: 'stack inner', 'data-list': block.id });
     registry.set(block.id, block.body);
     for (const child of block.body) body.append(blockEl(child, program, hooks));
@@ -467,10 +468,24 @@ function zoneAt(x: number, y: number): HTMLElement | null {
   return found;
 }
 
+// Below the header of a loop or condition, the pointer is over its body, even where the body itself
+// is not under it (the bottom padding of the block). Without this, a block dropped there lands after the loop.
+function bodyBelowHeader(el: HTMLElement, y: number): HTMLElement | null {
+  if (el.closest('.stack.inner')) return null;
+  const block = el.closest<HTMLElement>('.blk.has-body');
+  if (block === null) return null;
+  const head = block.querySelector<HTMLElement>(':scope > .head');
+  const body = block.querySelector<HTMLElement>(':scope > .stack.inner');
+  if (head === null || body === null) return null;
+  return y > head.getBoundingClientRect().bottom ? body : null;
+}
+
 function targetAt(x: number, y: number, draggedId?: string): Target | null {
   const el = document.elementFromPoint(x, y);
   if (el instanceof HTMLElement && el.closest('#palette')) return { kind: 'palette' };
-  const list = (el instanceof HTMLElement ? el.closest<HTMLElement>('[data-list]') : null) ?? zoneAt(x, y);
+  const list =
+    (el instanceof HTMLElement ? bodyBelowHeader(el, y) ?? el.closest<HTMLElement>('[data-list]') : null) ??
+    zoneAt(x, y);
   if (!list) return null;
   const children = [...list.children].filter(
     (c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains('blk') && c.dataset.id !== draggedId,
