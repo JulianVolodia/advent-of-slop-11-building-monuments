@@ -1,32 +1,39 @@
-# My Advent of AI Slop entry
+# Building monuments
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+A 2D robot builds with sand blocks. You build its program from blocks, like Scratch or Logo, and then watch it run
+one action at a time.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+## How to play
 
-## Publishing
+- The robot stands on the top block of its column. Click a column to add a block, right-click to take one away.
+- Drag a block from the palette into the program, or click it to add it to the end. Drag a block onto the palette to
+  delete it. Blocks can go inside `powtórz`, `powtarzaj dopóki` and `jeśli`.
+- Actions: `idź naprzód`, `wskocz na bloczek` (only onto a block exactly one higher), `obróć w prawo` and
+  `obróć w lewo`, `wyczaruj bloczek` (puts one block in the robot's hands), and `upuść bloczek` (places the held block
+  on the column in front).
+- Control: `powtórz N razy`, `powtarzaj dopóki…` and `jeśli…`, with a sensor (wall in front, hole in front, holding a
+  block, or holding nothing) or `zmienna > 0`.
+- Variables: `ustaw zmienną` and `zmień zmienną o`. A repeat can use a variable as its count.
+- Functions: `+ funkcja` adds a new tab. Call it with `wywołaj funkcję`.
+- Each action takes 0.7 s. A blocked action shows its reason over the robot and the program goes on.
+- Space starts and pauses the run. Everything is saved in this browser.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+Labels are in Polish, as the block names were chosen in Polish.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+## Sources
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+- No external pictures, sounds or data. The blocks, the robot and the sky are drawn in code.
 
-## More
+## How it was made
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+- Model: Claude Haiku 5.5 (`claude-haiku-5-5`), in Claude Code.
+- Tokens: not recorded.
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Commands
 
 ```sh
 pnpm install
 pnpm dev      # http://localhost:5173/
-pnpm build
+pnpm test     # the world rules and the interpreter
+pnpm build    # typecheck and build to dist/; must pass before a push
 ```

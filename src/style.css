@@ -1,0 +1,324 @@
+:root {
+  --paper: #f5ecd7;
+  --panel: #fffaf0;
+  --ink: #3a2f22;
+  --muted: #7a6a52;
+  --line: #d9c7a2;
+  --accent: #b5703a;
+  --act: #2f6f7a;
+  --stone: #9c7a4f;
+  --ctrl: #a2592a;
+  --var: #6b5b95;
+  --fn: #4f7f3f;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+#app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.intro h1 {
+  margin: 0 0 4px;
+  font-size: 26px;
+}
+
+.intro p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) 200px;
+    align-items: start;
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.world canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+button {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+button.danger {
+  color: #a33a2a;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 10px 0 4px;
+  font-weight: 600;
+}
+
+.hint,
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+/* ---- the program ---- */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tab {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.tab.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.editor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.editor {
+  min-height: 320px;
+}
+
+.stack {
+  min-height: 44px;
+  padding: 4px;
+  border: 2px dashed transparent;
+  border-radius: 12px;
+}
+
+.stack.over {
+  border-color: var(--accent);
+  background: rgba(181, 112, 58, 0.08);
+}
+
+.stack.inner {
+  margin: 6px 0 2px 14px;
+  background: rgba(58, 47, 34, 0.06);
+}
+
+.blk {
+  color: #fff;
+  border-radius: 10px;
+  padding: 6px 8px;
+  margin: 5px 0;
+  background: var(--act);
+  user-select: none;
+  touch-action: none;
+}
+
+.blk.stone {
+  background: var(--stone);
+}
+
+.blk.ctrl {
+  background: var(--ctrl);
+}
+
+.blk.var {
+  background: var(--var);
+}
+
+.blk.fn {
+  background: var(--fn);
+}
+
+.blk.running {
+  outline: 3px solid #ffd166;
+  outline-offset: 2px;
+}
+
+.blk.dragging {
+  opacity: 0.35;
+}
+
+.blk .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.grip {
+  cursor: grab;
+  opacity: 0.8;
+  padding: 0 2px;
+}
+
+.lbl {
+  font-weight: 600;
+}
+
+.cond {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.field {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 3px 6px;
+  min-width: 0;
+}
+
+.field.num {
+  width: 64px;
+}
+
+.field.name {
+  width: 100px;
+}
+
+.del {
+  margin-left: auto;
+  padding: 0 8px;
+  line-height: 1.3;
+  background: rgba(255, 255, 255, 0.2);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* ---- the palette ---- */
+
+.palette h3 {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.palette h3:first-child {
+  margin-top: 0;
+}
+
+.pal {
+  color: #fff;
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin: 5px 0;
+  background: var(--act);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.pal.stone {
+  background: var(--stone);
+}
+
+.pal.ctrl {
+  background: var(--ctrl);
+}
+
+.pal.var {
+  background: var(--var);
+}
+
+.pal.fn {
+  background: var(--fn);
+}
+
+.pal.disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* a block that is being dragged with the pointer */
+.drag-ghost {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 50;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-weight: 600;
+  opacity: 0.92;
+  white-space: nowrap;
+}

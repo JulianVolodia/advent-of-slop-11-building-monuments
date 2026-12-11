@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="pl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Advent of AI Slop entry</title>
-    <meta name="description" content="Made for Advent of AI Slop, December 2026." />
+    <title>Building monuments: a robot that builds with blocks</title>
+    <meta name="description" content="Build a program for a 2D robot from blocks, then watch it build a monument. Made for Advent of AI Slop, December 2026." />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="My Advent of AI Slop entry" />
-    <meta property="og:description" content="Made for Advent of AI Slop, December 2026." />
+    <meta property="og:title" content="Building monuments: a robot that builds with blocks" />
+    <meta property="og:description" content="Build a program for a 2D robot from blocks, then watch it build a monument. Made for Advent of AI Slop, December 2026." />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -17,6 +17,35 @@
   <body>
     <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
     <advent-badge day="11" name="Building monuments"></advent-badge>
-    <main id="app"></main>
+    <main id="app">
+      <header class="intro">
+        <h1>Budowanie pomników</h1>
+        <p>Robot ma postawić bloczki. Ułóż program z klocków po prawej i naciśnij <strong>Uruchom</strong>. Każdy krok trwa 0,7 s.</p>
+      </header>
+      <div class="layout">
+        <section class="panel world" aria-label="Świat robota">
+          <canvas id="scene" aria-label="Świat: robot i bloczki"></canvas>
+          <div class="controls">
+            <button id="run" class="primary" type="button">Uruchom</button>
+            <button id="step" type="button">Krok</button>
+            <button id="reset-robot" type="button">Robot na start</button>
+            <button id="clear-world" type="button">Wyczyść świat</button>
+          </div>
+          <p id="status" class="status" role="status"></p>
+          <p class="hint">Kliknij kolumnę, żeby dodać bloczek. Prawym przyciskiem zabierz jeden. Spacja uruchamia i wstrzymuje.</p>
+        </section>
+
+        <section class="panel code" aria-label="Program">
+          <div id="tabs" class="tabs"></div>
+          <div class="editor-head">
+            <span class="muted">Przeciągnij klocek z palety albo kliknij, żeby dodać na koniec.</span>
+            <button id="clear-program" type="button" class="ghost">Wyczyść program</button>
+          </div>
+          <div id="editor" class="editor"></div>
+        </section>
+
+        <aside id="palette" class="panel palette" aria-label="Klocki"></aside>
+      </div>
+    </main>
   </body>
 </html>
