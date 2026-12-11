@@ -3,6 +3,7 @@ import { ACTION_LABELS, isValidName, renderEditor, renderPalette, renderTabs, se
 import { CANVAS_H, CANVAS_W, CELL, draw, type Scene } from './render.ts';
 import { RunError, cloneProgram, emptyProgram, execute, type Program, type Step } from './program.ts';
 import { COLS, STEP_MS, World, startState, type Pose, type WorldState } from './world.ts';
+import { showBuildInfo } from './build-info.ts';
 
 const STORAGE_KEY = 'building-monuments:v1';
 
@@ -326,6 +327,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
+showBuildInfo();
 render();
 setButtons();
 status.textContent = 'Gotowe. Ułóż program i naciśnij Uruchom.';

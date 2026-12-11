@@ -318,6 +318,19 @@ button.danger {
   cursor: default;
 }
 
+.build-info {
+  position: fixed;
+  left: 12px;
+  bottom: 8px;
+  font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--muted);
+  background: rgba(255, 250, 240, 0.85);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 7px;
+  z-index: 10;
+}
+
 /* a block that is being dragged with the pointer */
 .drag-ghost {
   position: fixed;
