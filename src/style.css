@@ -183,6 +183,16 @@ button.danger {
   background: var(--act);
   user-select: none;
   touch-action: none;
+  cursor: grab;
+}
+
+.blk:active {
+  cursor: grabbing;
+}
+
+.blk .field,
+.blk .del {
+  cursor: auto;
 }
 
 .blk.stone {

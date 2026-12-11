@@ -167,8 +167,15 @@ export function renderEditor(root: HTMLElement, program: Program, tab: string, h
 
 function blockEl(block: Block, program: Program, hooks: Hooks): HTMLElement {
   const el = h('div', { class: `blk ${toneOf(block)}`, 'data-id': block.id, 'data-type': block.type });
+  // The whole block is a handle, except its fields and buttons, which keep working as usual.
+  el.addEventListener('pointerdown', (e) => {
+    const target = e.target;
+    if (!(target instanceof HTMLElement)) return;
+    if (target.closest('input, select, button, option')) return;
+    e.stopPropagation(); // a block nested inside this one starts its own drag
+    startDrag({ kind: 'block', id: block.id }, e, program, hooks);
+  });
   const grip = h('span', { class: 'grip', title: 'Przeciągnij' }, '⠿');
-  grip.addEventListener('pointerdown', (e) => startDrag({ kind: 'block', id: block.id }, e, program, hooks));
   const head = h('div', { class: 'head' }, grip);
 
   switch (block.type) {
