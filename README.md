@@ -6,6 +6,7 @@ one action at a time.
 ## How to play
 
 - The robot stands on the top block of its column. Click a column to add a block, right-click to take one away.
+- Drag a block from a column onto another column to move the top block there.
 - Drag a block from the palette into the program, or click it to add it to the end. Drag a block onto the palette to
   delete it. Blocks can go inside `powtórz`, `powtarzaj dopóki` and `jeśli`.
 - Actions: `idź naprzód`, `wskocz na bloczek` (only onto a block exactly one higher), `obróć w prawo` and

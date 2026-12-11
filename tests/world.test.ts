@@ -89,6 +89,20 @@ test('sensors see a wall, a hole, and what the robot holds', () => {
   assert.equal(wall.sense('free'), false);
 });
 
+test('moveBlock takes the top block of one column onto another', () => {
+  const w = world([2, 1, 0]);
+  assert.equal(w.moveBlock(0, 2), true);
+  assert.deepEqual(w.heights.slice(0, 3), [1, 1, 1]);
+});
+
+test('moveBlock fails from an empty column, onto a full one, or onto itself', () => {
+  const w = world([0, MAX_HEIGHT]);
+  assert.equal(w.moveBlock(0, 1), false);
+  w.heights[0] = 2;
+  assert.equal(w.moveBlock(0, 1), false);
+  assert.equal(w.moveBlock(0, 0), false);
+});
+
 test('the edge counts as a wall in front of the robot', () => {
   const w = world([0], 0, -1);
   assert.equal(w.sense('wall'), true);

@@ -1,6 +1,6 @@
 import './style.css';
 import { ACTION_LABELS, isValidName, renderEditor, renderPalette, renderTabs, setRunning, type Hooks } from './ui.ts';
-import { CANVAS_H, CANVAS_W, draw } from './render.ts';
+import { CANVAS_H, CANVAS_W, CELL, draw, type Scene } from './render.ts';
 import { RunError, cloneProgram, emptyProgram, execute, type Program, type Step } from './program.ts';
 import { COLS, STEP_MS, World, startState, type Pose, type WorldState } from './world.ts';
 
@@ -225,16 +225,67 @@ byId<HTMLButtonElement>('clear-program').addEventListener('click', () => {
 });
 
 // Click a column to add a block on top of it, right-click to take one away.
+// Drag the top block of a column onto another column to move it there.
 scene.addEventListener('contextmenu', (e) => e.preventDefault());
-scene.addEventListener('pointerdown', (e) => {
+
+function canvasPoint(e: PointerEvent): { x: number; y: number } {
   const rect = scene.getBoundingClientRect();
-  const col = Math.floor(((e.clientX - rect.left) / rect.width) * COLS);
-  if (col < 0 || col >= COLS) return;
-  if (e.button === 0) world.addBlock(col);
-  else if (e.button === 2) world.removeBlock(col);
-  else return;
-  persist();
+  return { x: ((e.clientX - rect.left) / rect.width) * CANVAS_W, y: ((e.clientY - rect.top) / rect.height) * CANVAS_H };
+}
+
+function columnAt(x: number): number | null {
+  const col = Math.floor(x / CELL);
+  return col >= 0 && col < COLS ? col : null;
+}
+
+interface WorldDrag {
+  from: number;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+  moved: boolean;
+}
+let worldDrag: WorldDrag | null = null;
+
+scene.addEventListener('pointerdown', (e) => {
+  const p = canvasPoint(e);
+  const col = columnAt(p.x);
+  if (col === null) return;
+  if (e.button === 2) {
+    world.removeBlock(col);
+    persist();
+    return;
+  }
+  if (e.button !== 0) return;
+  worldDrag = { from: col, startX: p.x, startY: p.y, x: p.x, y: p.y, moved: false };
+  scene.setPointerCapture(e.pointerId);
 });
+
+scene.addEventListener('pointermove', (e) => {
+  if (worldDrag === null) return;
+  const p = canvasPoint(e);
+  worldDrag.x = p.x;
+  worldDrag.y = p.y;
+  if (!worldDrag.moved && Math.hypot(p.x - worldDrag.startX, p.y - worldDrag.startY) > 8) worldDrag.moved = true;
+});
+
+function endWorldDrag(e: PointerEvent, cancelled: boolean): void {
+  const drag = worldDrag;
+  worldDrag = null;
+  if (drag === null) return;
+  if (cancelled) return;
+  if (!drag.moved) {
+    world.addBlock(drag.from);
+  } else {
+    const to = columnAt(canvasPoint(e).x);
+    if (to !== null) world.moveBlock(drag.from, to);
+  }
+  persist();
+}
+
+scene.addEventListener('pointerup', (e) => endWorldDrag(e, false));
+scene.addEventListener('pointercancel', (e) => endWorldDrag(e, true));
 
 document.addEventListener('keydown', (e) => {
   const target = e.target;
@@ -262,7 +313,16 @@ function frame(now: number): void {
     if (t >= 1) tween = null;
   }
   if (bubble !== null && now > bubble.until) bubble = null;
-  draw(context, { heights: world.heights, pose, bubble: bubble ? { text: bubble.text, ok: bubble.ok } : null });
+  let drag: Scene['drag'] = null;
+  if (worldDrag !== null && worldDrag.moved) {
+    drag = { x: worldDrag.x, y: worldDrag.y, target: columnAt(worldDrag.x) };
+  }
+  draw(context, {
+    heights: world.heights,
+    pose,
+    bubble: bubble ? { text: bubble.text, ok: bubble.ok } : null,
+    drag,
+  });
   requestAnimationFrame(frame);
 }
 

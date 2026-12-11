@@ -15,6 +15,8 @@ export interface Scene {
   heights: number[];
   pose: Pose;
   bubble: { text: string; ok: boolean } | null;
+  // A block being dragged: where the pointer is, and the column it would land on.
+  drag: { x: number; y: number; target: number | null } | null;
 }
 
 export function draw(ctx: CanvasRenderingContext2D, scene: Scene): void {
@@ -28,6 +30,24 @@ export function draw(ctx: CanvasRenderingContext2D, scene: Scene): void {
   }
   drawRobot(ctx, scene.pose);
   if (scene.bubble) drawBubble(ctx, scene.pose, scene.bubble);
+  if (scene.drag) drawDrag(ctx, scene, scene.drag);
+}
+
+function drawDrag(ctx: CanvasRenderingContext2D, scene: Scene, drag: { x: number; y: number; target: number | null }): void {
+  if (drag.target !== null) {
+    const top = CANVAS_H - ((scene.heights[drag.target] ?? 0) + 1) * CELL;
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = '#2f5d62';
+    ctx.lineWidth = 3;
+    roundRect(ctx, drag.target * CELL + 2, top + 2, CELL - 4, CELL - 4, 10);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  drawBlock(ctx, drag.x - CELL / 2 + 4, drag.y - CELL / 2 + 4, CELL - 8);
+  ctx.restore();
 }
 
 function drawSky(ctx: CanvasRenderingContext2D): void {

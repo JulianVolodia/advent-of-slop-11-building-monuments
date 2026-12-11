@@ -126,6 +126,15 @@ export class World {
     if (this.inBounds(x) && this.height(x) > 0) this.heights[x] = this.height(x) - 1;
   }
 
+  // Dragging a block: the top block of one column goes on top of another column.
+  moveBlock(from: number, to: number): boolean {
+    if (from === to || !this.inBounds(from) || !this.inBounds(to)) return false;
+    if (this.height(from) === 0 || this.height(to) >= MAX_HEIGHT) return false;
+    this.heights[from] = this.height(from) - 1;
+    this.heights[to] = this.height(to) + 1;
+    return true;
+  }
+
   resetRobot(): void {
     this.x = 0;
     this.facing = 1;
